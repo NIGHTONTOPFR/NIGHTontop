@@ -1,0 +1,145 @@
+-- "Fugir da Instalação" - ESP Computadores (somente ComputerTable)
+-- Autor: Mitico + GPT-5
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local SCAN_INTERVAL = 2
+
+-- GUI
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "MenuModerado"
+gui.ResetOnSpawn = false
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 240, 0, 130)
+main.Position = UDim2.new(0, 20, 0, 20)
+main.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+main.BackgroundTransparency = 0.15
+main.Active = true
+main.Draggable = true
+
+Instance.new("UICorner", main)
+
+local stroke = Instance.new("UIStroke", main)
+stroke.Thickness = 1.5
+stroke.Color = Color3.fromRGB(90, 0, 180)
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1, -40, 0, 30)
+title.Position = UDim2.new(0, 10, 0, 5)
+title.BackgroundTransparency = 1
+title.Text = "Menu - Fugir da Instalação"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextScaled = true
+
+local closeBtn = Instance.new("TextButton", main)
+closeBtn.Size = UDim2.new(0, 25, 0, 25)
+closeBtn.Position = UDim2.new(1, -30, 0, 5)
+closeBtn.BackgroundColor3 = Color3.fromRGB(40, 0, 80)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.new(1, 1, 1)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextScaled = true
+Instance.new("UICorner", closeBtn)
+
+closeBtn.MouseButton1Click:Connect(function()
+	main.Visible = false
+end)
+
+-- Botão ESP
+local espBtn = Instance.new("TextButton", main)
+espBtn.Size = UDim2.new(1, -20, 0, 40)
+espBtn.Position = UDim2.new(0, 10, 0, 50)
+espBtn.BackgroundColor3 = Color3.fromRGB(50, 0, 100)
+espBtn.TextColor3 = Color3.new(1, 1, 1)
+espBtn.Font = Enum.Font.GothamBold
+espBtn.TextScaled = true
+espBtn.Text = "ESP Computador: OFF"
+Instance.new("UICorner", espBtn)
+
+local espEnabled = false
+local tracked = {}
+
+-- Função de detecção
+local function isTargetComputer(inst)
+	-- Verifica se o nome é exatamente "ComputerTable"
+	if inst.Name == "ComputerTable" then
+		return true
+	end
+
+	-- Ou se o pai é um modelo "ComputerTable"
+	if inst.Parent and inst.Parent.Name == "ComputerTable" then
+		return true
+	end
+
+	return false
+end
+
+-- Cria ESP vermelho
+local function createESP(target)
+	if tracked[target] then return end
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "ComputerESP"
+	highlight.FillColor = Color3.fromRGB(255, 0, 0)
+	highlight.OutlineColor = Color3.fromRGB(255, 80, 80)
+	highlight.FillTransparency = 0.5
+	highlight.Adornee = target
+	highlight.Parent = gui
+	tracked[target] = highlight
+end
+
+local function removeESP(target)
+	local h = tracked[target]
+	if h then
+		h:Destroy()
+		tracked[target] = nil
+	end
+end
+
+local function scan()
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("Model") or obj:IsA("BasePart") then
+			if isTargetComputer(obj) then
+				local target = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
+				if target and espEnabled then
+					createESP(target)
+				end
+			end
+		end
+	end
+
+	for t in pairs(tracked) do
+		if not t or not t.Parent then
+			removeESP(t)
+		end
+	end
+end
+
+-- Alternar ESP
+espBtn.MouseButton1Click:Connect(function()
+	espEnabled = not espEnabled
+	espBtn.Text = "ESP Computador: " .. (espEnabled and "ON" or "OFF")
+	espBtn.BackgroundColor3 = espEnabled and Color3.fromRGB(200, 0, 0) or Color3.fromRGB(50, 0, 100)
+	if not espEnabled then
+		for t in pairs(tracked) do removeESP(t) end
+	else
+		scan()
+	end
+end)
+
+UIS.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.G then
+		espBtn:Activate()
+	end
+end)
+
+task.spawn(function()
+	while task.wait(SCAN_INTERVAL) do
+		if espEnabled then scan() end
+	end
+end)
